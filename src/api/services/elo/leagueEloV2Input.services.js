@@ -133,6 +133,8 @@ export function buildMatchV2(game, gamePlayers) {
 		score,
 		shootoutWinner:
 			level && winner === "home" ? 0 : level && winner === "away" ? 1 : null,
+		jokerSide:
+			game.joker_side === "home" ? 0 : game.joker_side === "away" ? 1 : null,
 		extraRedCards: [
 			surplusReds(game, "home", home, statsById),
 			surplusReds(game, "away", away, statsById),

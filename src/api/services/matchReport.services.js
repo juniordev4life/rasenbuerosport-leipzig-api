@@ -127,6 +127,7 @@ DATENSCHEMA (User-Message enthält dieses JSON):
   "storylines": "(optional) { newly_unlocked_badges?, completed_challenges?, streaks? } — fehlt komplett, wenn nichts erwähnenswert ist. ERFINDE keine Storylines, wenn das Feld nicht da ist.",
   "under_strength_periods": "(optional) Array von { team_name, side, from_minute, until_minute, duration_minutes, reason, player? } — vorberechnete Unterzahl-Phasen aus roten Karten. Verwende AUSSCHLIESSLICH duration_minutes, wenn du die Dauer einer Unterzahl-Phase erwähnst. Berechne KEINE Minuten selbst.",
   "pass_network_by_team": "(optional) Objekt mit Team-Namen als Keys, jeweils { passStyle: 'Zentral'|'Rechtslastig'|'Linkslastig'|'Ausgewogen'|'Flügelspiel', lateralityScore (-100..+100), verticalityScore (0..100), centralPlayer?, topPassConnections? }. Visueller Spielstil aus dem Pass-Netzwerk der Pässe-Screenshot-Auswertung.",
+  "joker": "(optional) { pulled_by, side, team_name, won } — der Außenseiter dieses Spiels hat einen Joker gezogen, das Spiel zählte doppelt für die ELO. won=true: der Joker-Zieher hat gewonnen. Erwähne es kurz, wenn es zur Geschichte passt (z.B. mutiger Joker belohnt/bestraft); erfinde keine ELO-Zahlen.",
   "drama_level": "low | medium | high"
 }
 \`\`\`
@@ -185,6 +186,31 @@ function buildNameMap(players) {
 		if (gp.player_id && name) map.set(gp.player_id, name);
 	}
 	return map;
+}
+
+/**
+ * Context line for a game with an underdog joker: who pulled it, for which
+ * side, and whether that side won. Null for a normal game.
+ *
+ * @param {{ joker_side?: string|null, joker_player_id?: string|null, score_home?: number, score_away?: number }} game
+ * @param {{ home: string, away: string }} teamNames
+ * @param {Map<string, string>} nameMap
+ * @returns {{ pulled_by: string|null, side: string, team_name: string, won: boolean }|null}
+ * @example
+ * buildJokerContext({ joker_side: "away", joker_player_id: "u1", score_home: 1, score_away: 2 }, teamNames, nameMap);
+ * // { pulled_by: "Lena", side: "away", team_name: "Auswärts-Team", won: true }
+ */
+export function buildJokerContext(game, teamNames, nameMap) {
+	const side = game.joker_side;
+	if (side !== "home" && side !== "away") return null;
+	const own = Number(side === "home" ? game.score_home : game.score_away);
+	const other = Number(side === "home" ? game.score_away : game.score_home);
+	return {
+		pulled_by: nameMap.get(game.joker_player_id) ?? null,
+		side,
+		team_name: teamNames[side],
+		won: own > other,
+	};
 }
 
 /**
@@ -634,6 +660,8 @@ export async function generateMatchReport(gameId) {
 	};
 	if (matchStatsByTeam) context.match_stats_by_team = matchStatsByTeam;
 	if (storylines) context.storylines = storylines;
+	const joker = buildJokerContext(game, teamNames, nameMap);
+	if (joker) context.joker = joker;
 	if (underStrengthPeriods.length > 0) {
 		context.under_strength_periods = underStrengthPeriods;
 	}

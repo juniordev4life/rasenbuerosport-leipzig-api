@@ -16,6 +16,7 @@ import {
 	hashOf,
 	inputHash,
 	LEAGUE_ELO_VERSION,
+	loadEloInputs,
 	recomputeLeagueElo,
 	recomputeLeagueEloSafely,
 	stableStringify,
@@ -194,6 +195,41 @@ describe("diffPlan", () => {
 	});
 });
 
+describe("joker in the plan", () => {
+	it("doubles the snapshot, flags it and makes diffPlan rewrite the game", () => {
+		const inputs = fixture();
+		const plain = computePlan(inputs);
+		inputs.games[0].elo_snapshot = plain.snapshots.get("g1");
+
+		inputs.games[0].joker_side = "away";
+		const plan = computePlan(inputs);
+
+		const snap = plan.snapshots.get("g1");
+		expect(plan.violations).toEqual([]);
+		expect(snap.matchMeta.jokerFactor).toBe(2);
+		expect(Math.abs(snap.teamA[0].delta)).toBeGreaterThan(
+			Math.abs(plain.snapshots.get("g1").teamA[0].delta),
+		);
+		expect(diffPlan(plan, inputs).games.map((g) => g.id)).toContain("g1");
+	});
+
+	it("leaves snapshots of normal games without a jokerFactor key", () => {
+		const plan = computePlan(fixture());
+
+		expect(plan.snapshots.get("g1").matchMeta).not.toHaveProperty("jokerFactor");
+	});
+});
+
+describe("loadEloInputs", () => {
+	it("selects joker_side, otherwise a replay would silently ignore it", async () => {
+		const client = { query: vi.fn(async () => ({ rows: [] })) };
+
+		await loadEloInputs(client);
+
+		expect(client.query.mock.calls[0][0]).toContain("joker_side");
+	});
+});
+
 describe("hashing", () => {
 	it("ignores key order and treats Dates like their ISO strings", () => {
 		expect(stableStringify({ b: 1, a: { d: 2, c: 3 } })).toBe(
@@ -202,6 +238,13 @@ describe("hashing", () => {
 		expect(hashOf({ at: new Date("2026-09-22T13:00:00Z") })).toBe(
 			hashOf({ at: "2026-09-22T13:00:00.000Z" }),
 		);
+	});
+
+	it("changes the input hash when a joker is set", () => {
+		const inputs = fixture();
+		const before = inputHash(inputs);
+		inputs.games[0].joker_side = "home";
+		expect(inputHash(inputs)).not.toBe(before);
 	});
 
 	it("changes the input hash when a score changes, not when a snapshot does", () => {

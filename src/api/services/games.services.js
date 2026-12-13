@@ -8,6 +8,7 @@ import {
 import { validateScoreTimeline } from "../helpers/timeline.helpers.js";
 import { stripAudioTags } from "../utils/audioTags.utils.js";
 import { recomputeLeagueEloSafely } from "./elo/leagueEloV2Persistence.services.js";
+import { assertJokerAllowed } from "./joker.services.js";
 import { assertPlayedAtInOpenSeason } from "./leagueSeason.services.js";
 import { invalidateProfileCache } from "./playerProfile/playerProfile.services.js";
 import { notifyMatchCreated } from "./pushSender.services.js";
@@ -38,6 +39,10 @@ import { hasFailedCapture } from "./recording.services.js";
  *   step. Fallback carrier for sides without players (CPU opponents) —
  *   game_players.team_name stays the primary source for sides with players.
  * @param {string} [params.away_team_name] - See home_team_name.
+ * @param {{side: "home"|"away", player_id: string}} [params.joker] - Underdog
+ *   joker: the whole match counts double in the rating. Validated first (rated
+ *   line-up, side chance, player on side, weekly quota); a violation throws a
+ *   422 `Joker not allowed` and nothing is written.
  * @returns {Promise<object>}
  */
 export async function createGame({
@@ -54,6 +59,7 @@ export async function createGame({
 	pending,
 	home_team_name,
 	away_team_name,
+	joker,
 }) {
 	// Defense in depth: reject timelines whose events are not strictly
 	// chronological within their period before opening a DB transaction. The
@@ -61,6 +67,8 @@ export async function createGame({
 	// other clients would otherwise persist undetected.
 	validateScoreTimeline(score_timeline);
 	await assertPlayedAtInOpenSeason(played_at);
+	const playedAtValue = played_at || new Date().toISOString();
+	if (joker) await assertJokerAllowed(joker, players, playedAtValue);
 
 	// A capture that died instantly (full disk, capture device blocked) reported
 	// "failed" on the provisional recording channel BEFORE this row existed, so
@@ -84,14 +92,14 @@ export async function createGame({
 		const {
 			rows: [game],
 		} = await client.query(
-			`INSERT INTO games (mode, score_home, score_away, played_at, created_by, score_timeline, result_type, penalty_shootout, recording_id, pending, home_team_name, away_team_name, video_status)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+			`INSERT INTO games (mode, score_home, score_away, played_at, created_by, score_timeline, result_type, penalty_shootout, recording_id, pending, home_team_name, away_team_name, joker_side, joker_player_id, video_status)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 			RETURNING *`,
 			[
 				mode,
 				score_home,
 				score_away,
-				played_at || new Date().toISOString(),
+				playedAtValue,
 				created_by,
 				score_timeline ? JSON.stringify(score_timeline) : null,
 				result_type || "regular",
@@ -100,6 +108,8 @@ export async function createGame({
 				Boolean(pending),
 				home_team_name || null,
 				away_team_name || null,
+				joker?.side ?? null,
+				joker?.player_id ?? null,
 				captureAlreadyFailed ? "failed" : null,
 			],
 		);

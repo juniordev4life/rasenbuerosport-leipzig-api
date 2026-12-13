@@ -42,8 +42,11 @@ export async function getPlayerRating(playerId) {
  * @param {string} gameId
  * @returns {Promise<{
  *   game_id: string,
- *   elo_snapshot: object|null
+ *   elo_snapshot: object|null,
+ *   joker_factor: 1|2
  * } | null>}
+ * @example
+ * (await getMatchElo(gameId)).joker_factor; // 2 for a joker game
  */
 export async function getMatchElo(gameId) {
 	const row = await queryOne(
@@ -51,5 +54,8 @@ export async function getMatchElo(gameId) {
 		[gameId],
 	);
 	if (!row) return null;
-	return row;
+	return {
+		...row,
+		joker_factor: row.elo_snapshot?.matchMeta?.jokerFactor ?? 1,
+	};
 }
