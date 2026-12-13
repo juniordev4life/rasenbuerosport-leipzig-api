@@ -98,7 +98,7 @@ const iso = (d) => (d == null ? null : new Date(d).toISOString());
 export async function loadEloInputs(client) {
 	const { rows: games } = await client.query(
 		`SELECT id, played_at, pending, score_home, score_away, score_timeline,
-		        penalty_shootout, match_stats, elo_snapshot
+		        penalty_shootout, match_stats, joker_side, elo_snapshot
 		   FROM games
 		  ORDER BY played_at, id`,
 	);
@@ -139,6 +139,7 @@ export function inputHash(inputs) {
 			timeline: g.score_timeline ?? null,
 			shootout: g.penalty_shootout ?? null,
 			red_cards: g.match_stats?.red_cards ?? null,
+			joker_side: g.joker_side ?? null,
 		})),
 		gamePlayers: inputs.gamePlayers,
 		profiles: inputs.profiles.map((p) => p.id),
@@ -250,6 +251,8 @@ export function toSnapshot(entry, handicapAfter) {
 			winSide: result.winSide,
 			decidedByShootout: result.shootout,
 			sideExpected: result.sideExpected.map(round4),
+			// Only on joker games, so snapshots of normal games stay byte-identical.
+			...(result.jokerFactor > 1 && { jokerFactor: result.jokerFactor }),
 		},
 	};
 }

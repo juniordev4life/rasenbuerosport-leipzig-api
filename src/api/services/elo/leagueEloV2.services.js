@@ -13,8 +13,13 @@
  * stored final score, not from summing per-player goals. Older games have
  * incomplete per-player events, the score columns are always complete.
  *
+ * An underdog joker (`jokerSide` 0|1) multiplies every raw value of the match
+ * by `jokerFactor` before the zero-sum correction, so both sides feel it.
+ *
  * No I/O here.
  */
+
+import { JOKER } from "../../../constants/joker.constants.js";
 
 /** Default parameters of the proposal ("Standardparameter"). */
 export const LEAGUE_ELO_V2_DEFAULTS = Object.freeze({
@@ -45,6 +50,7 @@ export const LEAGUE_ELO_V2_DEFAULTS = Object.freeze({
 	minWin: 1,
 	minWinAfterShootout: true,
 	duoKFactor: 32,
+	jokerFactor: JOKER.factor,
 });
 
 /**
@@ -74,6 +80,7 @@ export const LEAGUE_ELO_V2_DEFAULTS = Object.freeze({
  * @property {0|1|null} shootoutWinner - Side that won the shootout, null if none
  * @property {[number, number]} [extraRedCards] - Reds known only per side (no player)
  * @property {number} [pairingGameNumber] - n-th game of this pairing in the week, 1-based
+ * @property {0|1|null} [jokerSide] - Side that pulled the underdog joker, null if none
  */
 
 /**
@@ -287,7 +294,7 @@ function playerRows(match, ctx, params) {
 				eloShare,
 				sideBonus,
 				contributionShift: shift,
-				raw: eloShare + sideBonus + shift,
+				raw: ctx.jokerFactor * (eloShare + sideBonus + shift),
 			});
 		});
 	});
@@ -362,6 +369,7 @@ export function computeMatchV2(
 		shootout: result.shootout,
 		damping: result.damping,
 		bonus: [bonusHome, -bonusHome],
+		jokerFactor: match.jokerSide == null ? 1 : params.jokerFactor,
 	};
 	const { rows, strengths } = playerRows(match, ctx, params);
 	const deltas = settleDeltas(rows, result.winSide, params.minWin);
@@ -436,7 +444,12 @@ export function computeDuoV2(
 	handicap,
 	params = LEAGUE_ELO_V2_DEFAULTS,
 ) {
-	const k = params.duoKFactor * result.G * result.repetition * result.damping;
+	const k =
+		params.duoKFactor *
+		result.G *
+		result.repetition *
+		result.damping *
+		(result.jokerFactor ?? 1);
 	const minWin = params.minWin;
 	const rate = (side) => {
 		const key = duoKey(side.map((p) => p.playerId));
