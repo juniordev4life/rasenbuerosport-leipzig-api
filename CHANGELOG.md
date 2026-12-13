@@ -6,6 +6,26 @@ Releases are cut with `npm run release`, which bumps the version, writes this fi
 
 <!-- changelogen entries appear below -->
 
+## v2.2.1
+
+[compare changes](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/compare/v2.2.0...v2.2.1)
+
+### 🩹 Fixes
+
+- **deps:** Update fastify to 5.12.9 and apply npm audit fixes ([#92](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/pull/92))
+
+### 🏡 Chore
+
+- Update version badge and changelog date for v2.2.0 ([cd7accc](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/commit/cd7accc))
+
+### 🤖 CI
+
+- Move the API to Node 26 LTS ([#93](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/pull/93))
+
+### ❤️ Contributors
+
+- Marco Slusalek ([@juniordev4life](http://github.com/juniordev4life))
+
 ## v2.2.0 (2026-10-02)
 
 [compare changes](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/compare/v2.1.0...v2.2.0)
