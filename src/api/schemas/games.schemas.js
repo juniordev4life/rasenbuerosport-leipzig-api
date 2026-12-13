@@ -1,3 +1,5 @@
+import { updateGameVideoSchema } from "./recording.schemas.js";
+
 /**
  * `score_timeline` entries are polymorphic. Each entry is either:
  *  - a goal (default for legacy entries that omit `event_type`),
@@ -135,6 +137,17 @@ const penaltyShootoutSchema = {
 	},
 };
 
+/** Underdog joker pulled before kick-off; the rules are checked in joker.services.js. */
+const jokerSchema = {
+	type: "object",
+	required: ["side", "player_id"],
+	additionalProperties: false,
+	properties: {
+		side: { type: "string", enum: ["home", "away"] },
+		player_id: { type: "string", minLength: 1 },
+	},
+};
+
 export const createGameSchema = {
 	body: {
 		type: "object",
@@ -182,7 +195,33 @@ export const createGameSchema = {
 			pending: { type: "boolean", default: false },
 			home_team_name: { type: "string", minLength: 1, maxLength: 100 },
 			away_team_name: { type: "string", minLength: 1, maxLength: 100 },
+			joker: jokerSchema,
 		},
+	},
+};
+
+/**
+ * PATCH /games/:gameId has two callers: the recording agent (video fields) and
+ * a user removing a joker (`joker: null`). A joker can never be set here.
+ */
+export const patchGameSchema = {
+	params: updateGameVideoSchema.params,
+	body: {
+		type: "object",
+		properties: {
+			...updateGameVideoSchema.body.properties,
+			joker: { const: null },
+		},
+		oneOf: [
+			{
+				required: ["video_status"],
+				properties: { video_status: {}, joker: false },
+			},
+			{
+				required: ["joker"],
+				properties: { joker: {}, video_status: false },
+			},
+		],
 	},
 };
 
