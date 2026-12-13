@@ -6,6 +6,26 @@ Releases are cut with `npm run release`, which bumps the version, writes this fi
 
 <!-- changelogen entries appear below -->
 
+## v2.3.0
+
+[compare changes](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/compare/v2.2.1...v2.3.0)
+
+### 🚀 Enhancements
+
+- Underdog joker and win odds ([#95](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/pull/95))
+
+### 🩹 Fixes
+
+- **release:** Pass the explicit version to changelogen as -r ([#94](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/pull/94))
+
+### 🏡 Chore
+
+- Update version badge and changelog date for v2.2.1 ([9be7689](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/commit/9be7689))
+
+### ❤️ Contributors
+
+- Marco Slusalek ([@juniordev4life](http://github.com/juniordev4life))
+
 ## v2.2.1 (2026-12-13)
 
 [compare changes](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/compare/v2.2.0...v2.2.1)
