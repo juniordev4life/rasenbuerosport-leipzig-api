@@ -222,6 +222,21 @@ describe("auth hardening (integration)", () => {
 		expect(response.json()).toEqual({ ip: "198.51.100.9" });
 	});
 
+	it.each([
+		["GET", "/api/v1/players/%E0%A4%A"],
+		["GET", "/api/v1/auth/%zz"],
+		["PROPFIND", "/api/v1/players/%E0%A4%A"],
+	])("fails closed on a malformed URL: %s %s", async (method, url) => {
+		// GHSA-p68q-wchp-6fh7: before fastify 5.12.2, malformed targets skipped
+		// the request lifecycle on their way to a not-found handler.
+		const response = await server.inject({ method, url });
+
+		expect(response.statusCode).toBe(400);
+		expect(response.json().code).toBe("FST_ERR_BAD_URL");
+		expect(verifyIdToken).not.toHaveBeenCalled();
+		expect(poolQuery).not.toHaveBeenCalled();
+	});
+
 	it("limits feedback per user, not per shared address", async () => {
 		const submit = (caller) =>
 			server.inject({

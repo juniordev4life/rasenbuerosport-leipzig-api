@@ -280,7 +280,7 @@ Fastify's global error handler (in `setup.js`) catches schema validation errors 
 
 - **Helmet** — security headers via `@fastify/helmet`
 - **Rate Limiting** — 250 requests / minute per client IP via `@fastify/rate-limit`.
-  - `trustProxy: 1` (`src/server.js`) makes `request.ip` the address Cloud Run's front end appends to `X-Forwarded-For`. Never set it to `true`: that picks the left-most entry, which the client can spoof.
+  - `trustProxy: trustFrontEndHop` (`src/server.js`) trusts exactly one hop, so `request.ip` is the address Cloud Run's front end appends to `X-Forwarded-For`. Never set it to `true`: that picks the left-most entry, which the client can spoof. Do not go back to `trustProxy: 1` either: since fastify 5.12.1 a number is ignored, and every request would share the front end's rate-limit bucket.
   - A route-level limit keyed on `request.user` needs `requireAuth` as an `onRequest` hook, so that it runs before the limiter; see the feedback route.
 - **Avatar URLs** — `avatar_url` is allow-listed in `isAllowedAvatarUrl` (`auth.services.js`): own Storage upload (`avatars/<uid>/…`) or Google account photo
 - **CORS** — origin from `CORS_ORIGIN` (comma-separated for multiple), credentials enabled

@@ -459,7 +459,7 @@ bash scripts/with-prod-db.sh node scripts/trophy-backfill.js --commit
 |-------|---------------|
 | **Helmet** | Security headers (CSP, X-Frame-Options, etc.) |
 | **CORS** | Configurable origin (default: `localhost:5173`) |
-| **Rate Limiting** | 250 requests per minute per client IP. `trustProxy: 1` makes that the address Cloud Run's front end appends to `X-Forwarded-For`, which the client cannot spoof. Counters are per instance. `POST /api/v1/feedback`: 5 per 10 minutes per user |
+| **Rate Limiting** | 250 requests per minute per client IP. Trusting exactly one proxy hop (`trustFrontEndHop` in `src/server.js`) makes that the address Cloud Run's front end appends to `X-Forwarded-For`, which the client cannot spoof. Counters are per instance. `POST /api/v1/feedback`: 5 per 10 minutes per user |
 | **Token Verification** | Firebase ID token validation via Firebase Admin SDK; generic 401, details only in the server log |
 | **Account Gate** | Only verified `@redbulls.com` accounts pass `requireAuth`; a neutral 403 `User not authorized` otherwise |
 | **Avatar URLs** | Allow-list: own Storage upload (`avatars/<uid>/…`) or Google account photo |
