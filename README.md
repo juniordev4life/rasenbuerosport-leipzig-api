@@ -46,7 +46,7 @@ The API follows a strict **layered architecture** — Routes define endpoints, C
 | Component | Technology | Version |
 |-----------|-----------|---------|
 | **Framework** | Fastify | 5.7 |
-| **Runtime** | Node.js | >= 24.0 |
+| **Runtime** | Node.js | >= 26.0 |
 | **Language** | JavaScript (ES Modules) | — |
 | **Database** | Google Cloud SQL (PostgreSQL 16) via `pg` | 8.x |
 | **Auth** | Firebase Authentication (Admin SDK verifies ID tokens) | 13.x |
@@ -491,7 +491,7 @@ Error responses follow the same structure with appropriate status codes and erro
 
 ### Prerequisites
 
-- Node.js >= 24.0
+- Node.js >= 26.0
 - Google Cloud SDK (`gcloud`) authenticated (`gcloud auth login` + `gcloud auth application-default login`)
 - Cloud SQL Auth Proxy (or Docker for the PROD-snapshot workflow below)
 - Firebase project access (`rasenbuerosport-leipzig-9d54f`) for token verification
