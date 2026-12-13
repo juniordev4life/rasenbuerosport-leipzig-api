@@ -6,7 +6,7 @@ Releases are cut with `npm run release`, which bumps the version, writes this fi
 
 <!-- changelogen entries appear below -->
 
-## v2.3.0
+## v2.3.0 (2026-12-13)
 
 [compare changes](https://github.com/juniordev4life/rasenbuerosport-leipzig-api/compare/v2.2.1...v2.3.0)
 
