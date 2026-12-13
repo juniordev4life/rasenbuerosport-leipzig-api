@@ -1,6 +1,6 @@
 # Minor pinned: League-ELO v2 replays must compute the same numbers locally
 # (dry run) and on Cloud Run.
-FROM node:24.21-alpine AS base
+FROM node:26.14-alpine AS base
 WORKDIR /app
 
 # Install production dependencies
