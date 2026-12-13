@@ -24,7 +24,12 @@ const run = (cmd) =>
 	});
 
 const manualVersion = process.argv[2];
-const versionFlag = manualVersion ? ` --release-as ${manualVersion}` : "";
+if (manualVersion && !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(manualVersion)) {
+	console.error(`Invalid version "${manualVersion}" — expected e.g. 1.2.0`);
+	process.exit(1);
+}
+// changelogen reads an explicit version from `-r`; it ignores `--release-as`.
+const versionFlag = manualVersion ? ` -r ${manualVersion}` : "";
 
 // Step 1: changelogen — bumps version, writes CHANGELOG, commits, tags, pushes.
 try {
