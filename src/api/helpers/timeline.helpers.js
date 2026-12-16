@@ -153,8 +153,10 @@ export function compareMinute(a, b) {
 }
 
 /**
- * Compute the smallest `(minute, stoppage)` pair that may legally come AFTER
- * the latest event already on the timeline within the given period.
+ * Compute the smallest `(minute, stoppage)` pair strictly after the latest
+ * event already on the timeline within the given period: the suggestion for
+ * the next event's minute. The latest pair itself is legal too, see
+ * `validateScoreTimeline`.
  *
  * @param {Array<{ period?: string, minute?: number, stoppage?: number }>} [timeline]
  * @param {"regular"|"extra_time"|"penalty"} period
@@ -197,10 +199,15 @@ export function getMinMinuteForNextEvent(timeline, period) {
 }
 
 /**
- * Walk the timeline in array order and assert that every event with a minute
- * is strictly after the previous event of the same period — regardless of
- * event type. Throws an `Error` with `statusCode = 400` on the first
- * violation, otherwise returns silently.
+ * Walk the timeline in array order and assert that no event with a minute
+ * comes before the previous event of the same period — regardless of event
+ * type. Throws an `Error` with `statusCode = 400` on the first violation,
+ * otherwise returns silently.
+ *
+ * Several events may share the same `(minute, stoppage)`. Two goals in one
+ * minute happen, and FC keeps showing 120' through the stoppage time of extra
+ * time, so the vision pipeline reads e.g. 120+3 as a second 120'. Only a
+ * backwards step is an error.
  *
  * Penalty-shootout entries (`period === "penalty"`) and entries without a
  * minute are skipped.
@@ -216,8 +223,14 @@ export function getMinMinuteForNextEvent(timeline, period) {
  * // → void
  *
  * validateScoreTimeline([
- *   { period: "regular", minute: 11 },
- *   { period: "regular", minute: 11 },
+ *   { period: "regular", minute: 120 },
+ *   { period: "regular", minute: 120 },
+ * ]);
+ * // → void (same minute is allowed)
+ *
+ * validateScoreTimeline([
+ *   { period: "regular", minute: 30 },
+ *   { period: "regular", minute: 25 },
  * ]);
  * // throws Error { statusCode: 400, message: "..." }
  */
@@ -233,11 +246,11 @@ export function validateScoreTimeline(timeline) {
 		if (typeof event?.minute !== "number") continue;
 
 		const last = lastByPeriod[period];
-		if (last && compareMinute(event, last) <= 0) {
+		if (last && compareMinute(event, last) < 0) {
 			const candidate = `${event.minute}+${event.stoppage ?? 0}'`;
 			const previous = `${last.minute}+${last.stoppage ?? 0}'`;
 			const error = new Error(
-				`Score timeline event in period "${period}" at ${candidate} must be strictly after previous event at ${previous}.`,
+				`Score timeline event in period "${period}" at ${candidate} must not be before previous event at ${previous}.`,
 			);
 			error.statusCode = 400;
 			throw error;
