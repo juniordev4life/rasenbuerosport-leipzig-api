@@ -1,3 +1,4 @@
+import { CONTROLLER_COLORS } from "../../constants/controller.constants.js";
 import { updateGameVideoSchema } from "./recording.schemas.js";
 
 /**
@@ -168,6 +169,10 @@ export const createGameSchema = {
 						id: { type: "string", minLength: 1 },
 						team: { type: "string", enum: ["home", "away"] },
 						team_name: { type: "string", minLength: 1 },
+						// Lobby pick in 2v1/2v2: lets the capture pipeline turn a
+						// goal by "pink" into this player. Unique per game,
+						// checked in the service.
+						controller_color: { type: "string", enum: CONTROLLER_COLORS },
 					},
 				},
 				minItems: 1,
