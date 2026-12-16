@@ -1,6 +1,6 @@
-const playerRef = {
-	anyOf: [{ type: "string", minLength: 1 }, { type: "null" }],
-};
+// `nullable` rather than anyOf [string, null]: with Fastify's coerceTypes an
+// anyOf turns "" into null, which would silently clear a credit.
+const playerRef = { type: "string", nullable: true, minLength: 1 };
 
 /**
  * PATCH /games/:gameId/goals: scorer and assist per goal. `index` is the
@@ -27,7 +27,12 @@ export const updateGoalCreditsSchema = {
 					type: "object",
 					required: ["index"],
 					additionalProperties: false,
-					minProperties: 2,
+					// Not minProperties: it counts keys before removeAdditional strips
+					// unknown ones, so { index, minute } would pass as an empty change.
+					anyOf: [
+						{ required: ["scored_by"], properties: { scored_by: playerRef } },
+						{ required: ["assist_by"], properties: { assist_by: playerRef } },
+					],
 					properties: {
 						index: { type: "integer", minimum: 0 },
 						scored_by: playerRef,

@@ -197,11 +197,11 @@ Correct who scored and who assisted after a game was saved. The capture pipeline
 }
 ```
 
-- `index` is the position of the goal in `score_timeline`. A field that is not sent stays; `null` clears it.
-- Scorer and assist must be players of the scoring side, and nobody assists their own goal (422). Shootout kicks, cards and other events cannot be edited (422 `Goal not found`). Score, minute and every other field stay as they are.
+- `index` is the position of the goal in `score_timeline`. A field that is not sent stays; `null` clears it. Each change names at least one of the two fields, and a player id is a non-empty string (400 otherwise).
+- Scorer and assist must be players of the scoring side, and nobody assists their own goal (422). Own goals, shootout kicks, goals whose side cannot be told from the timeline, cards and other events cannot be edited (422 `Goal not found`). Score, minute and every other field stay as they are.
 - A pending game has no goals yet (409).
 
-The change re-rates League-ELO v2 (goals and assists are inputs) and drops the profile caches of everyone who played. A match report that was already generated is not rewritten.
+The change re-rates League-ELO v2 (goals and assists are inputs) and drops the profile caches of everyone who played; a request that changes nothing writes nothing and skips both. Every change is logged with the game, the user and the changes. A match report that was already generated is not rewritten, and trophies are add-only, so one unlocked by a wrong credit stays after the correction.
 
 **Response (200):** The game detail, as `GET /games/:gameId`.
 

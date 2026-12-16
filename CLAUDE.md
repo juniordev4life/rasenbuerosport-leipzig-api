@@ -195,7 +195,7 @@ For admin-only routes, add `requireAdmin` after `requireAuth` (`preHandler: [req
 
 ### Ratings (League-ELO v2)
 
-Only `recomputeLeagueElo` / `recomputeLeagueEloSafely` (`src/api/services/elo/leagueEloV2Persistence.services.js`) write ratings — never update `profiles.current_rating` or `games.elo_snapshot` anywhere else. Call `recomputeLeagueEloSafely({ reason, gameId })` after every committed change to a game's rating inputs (score, timeline, shootout, lineup, `match_stats.red_cards`, `played_at`, deletion). It replays all games, writes only changed rows and is a no-op until `app_state` 'elo' is activated.
+Only `recomputeLeagueElo` / `recomputeLeagueEloSafely` (`src/api/services/elo/leagueEloV2Persistence.services.js`) write ratings — never update `profiles.current_rating` or `games.elo_snapshot` anywhere else. Call `recomputeLeagueEloSafely({ reason, gameId })` after every committed change to a game's rating inputs (score, timeline, goal credits `scored_by`/`assist_by`, shootout, lineup, `match_stats.red_cards`, `played_at`, deletion). It replays all games, writes only changed rows and is a no-op until `app_state` 'elo' is activated.
 
 `games.joker_side` (with `joker_player_id`, migration 028) is the underdog joker: the whole match counts double for both sides and the duo rating (`jokerFactor`, applied before the zero-sum correction). It is an engine input like the score, so `loadEloInputs` must keep selecting it and `inputHash` keeps covering it, otherwise a replay silently drops every joker. Rules and limits live in `src/constants/joker.constants.js`; `POST /games` validates a joker (422 `Joker not allowed`), and the odds endpoint reads the same engine functions, so there is no second win-chance formula.
 
@@ -331,7 +331,7 @@ src/
   api/
     routes/v1/                 # Auto-loaded route handlers (prefixed with /api)
       auth/                    # /me, PATCH /profile
-      games/                   # CRUD, recent, prediction, _gameId/{match-report,match-stats}
+      games/                   # CRUD, recent, prediction, _gameId/{goals,match-report,match-stats}
       compare/                 # _player1Id/_player2Id
       duos/                    # /, _player1Id/_player2Id
       leaderboard/             # public

@@ -4,13 +4,14 @@
  * The capture pipeline credits 2v2 goals by controller colour and leaves a
  * goal open when the vision vote is not sure. This is the way to fill those
  * gaps or fix a wrong credit. Only `scored_by` and `assist_by` of goals in
- * regular or extra time change; score, minute and shootout kicks stay as
- * they are.
+ * regular or extra time change; score, minute, own goals and shootout kicks
+ * stay as they are.
  */
-import { ROLES } from "../../constants/roles.constants.js";
+import { logger } from "../../config/logger.config.js";
 import { queryOne, withTransaction } from "../helpers/database.helpers.js";
 import { isGoal } from "../helpers/timeline.helpers.js";
 import { recomputeLeagueEloSafely } from "./elo/leagueEloV2Persistence.services.js";
+import { assertPlayerOrAdmin } from "./gameAccess.services.js";
 import { getGameById } from "./gameDetail.services.js";
 import { invalidateProfileCache } from "./playerProfile/playerProfile.services.js";
 
@@ -22,10 +23,16 @@ function fail(statusCode, message) {
 	return err;
 }
 
+function isOwnGoal(entry) {
+	return entry.is_own_goal === true || entry.goal_type === "own_goal";
+}
+
 /**
  * Side that scored each goal of a timeline, by array index. Uses `team` when
  * the entry carries it, otherwise the running score: the side whose count
- * went up. Shootout kicks (period "penalty") and non-goal events are left out.
+ * went up. Left out: non-goal events, shootout kicks (period "penalty"), own
+ * goals (their scorer belongs to the conceding side, so they are not
+ * corrected here) and entries whose side cannot be told.
  *
  * @param {object[]} timeline - `games.score_timeline`
  * @returns {Map<number, "home"|"away">} index -> side
@@ -38,16 +45,15 @@ export function goalSides(timeline) {
 	let home = 0;
 	let away = 0;
 	(timeline ?? []).forEach((entry, index) => {
+		if (!entry || typeof entry !== "object") return;
 		if (!isGoal(entry) || entry.period === "penalty") return;
-		const side =
-			entry.team === "home" || entry.team === "away"
-				? entry.team
-				: entry.home > home
-					? "home"
-					: "away";
-		sides.set(index, side);
+		let side = null;
+		if (entry.team === "home" || entry.team === "away") side = entry.team;
+		else if (entry.home > home) side = "home";
+		else if (entry.away > away) side = "away";
 		home = entry.home ?? home;
 		away = entry.away ?? away;
+		if (side && !isOwnGoal(entry)) sides.set(index, side);
 	});
 	return sides;
 }
@@ -56,19 +62,25 @@ export function goalSides(timeline) {
  * Applies credit changes to a timeline and returns the new timeline. A value
  * of `null` clears the field. The scorer and the assist must be players of
  * the scoring side, and nobody assists their own goal. Throws a 422 for an
- * index that is not a goal or a player who does not fit.
+ * index that is not a correctable goal (see `goalSides`) or a player who does
+ * not fit.
  *
  * @param {object[]} timeline - Current `games.score_timeline`
  * @param {{player_id: string, team: string}[]} players - `game_players` rows
  * @param {{index: number, scored_by?: string|null, assist_by?: string|null}[]} changes
  * @returns {object[]} New timeline (the input is not modified)
+ * @throws {Error} 422 `Goal not found`, `Player not on scoring side` or `Scorer cannot assist own goal`
  * @example
  * applyGoalCredits(timeline, players, [{ index: 2, scored_by: "uid-a", assist_by: "uid-b" }]);
  */
 export function applyGoalCredits(timeline, players, changes) {
 	const sides = goalSides(timeline);
 	const teamOf = new Map(players.map((p) => [p.player_id, p.team]));
-	const next = timeline.map((entry) => ({ ...entry }));
+	// Copy only real entries: spreading null would write back `{}`, which
+	// every reader counts as a goal.
+	const next = timeline.map((entry) =>
+		entry && typeof entry === "object" ? { ...entry } : entry,
+	);
 	for (const change of changes) {
 		const side = sides.get(change.index);
 		if (!side) throw fail(422, "Goal not found");
@@ -94,51 +106,42 @@ export function applyGoalCredits(timeline, players, changes) {
 	return next;
 }
 
-async function assertMayEdit(gameId, userId) {
-	const allowed = await queryOne(
-		`SELECT 1 FROM game_players WHERE game_id = $1 AND player_id = $2
-		 UNION ALL
-		 SELECT 1 FROM profiles WHERE id = $2 AND role = $3`,
-		[gameId, userId, ROLES.ADMIN],
-	);
-	if (!allowed) throw fail(403, "Not allowed");
-}
-
 /**
  * Corrects scorer and assist of goals of a saved game, then re-rates (goals
  * and assists feed League-ELO v2) and drops the profile caches of everyone
  * who played. Allowed for players of that game and admins. A pending game
- * has no goals yet and is refused with a 409.
+ * has no goals yet and is refused with a 409. A request that changes nothing
+ * writes nothing and skips the re-rating.
  *
  * @param {string} gameId - The game UUID
  * @param {string} userId - Authenticated user
  * @param {{index: number, scored_by?: string|null, assist_by?: string|null}[]} changes
  * @returns {Promise<object|null>} The game detail, null when the game does not exist
+ * @throws {Error} 403 `Not allowed` (neither player of the game nor admin), 409 `Game is still pending`, or any 422 from `applyGoalCredits`
  * @example
  * const game = await updateGoalCredits(gameId, request.user.id, [{ index: 0, scored_by: "uid-a" }]);
  */
 export async function updateGoalCredits(gameId, userId, changes) {
 	const exists = await queryOne("SELECT id FROM games WHERE id = $1", [gameId]);
 	if (!exists) return null;
-	await assertMayEdit(gameId, userId);
+	await assertPlayerOrAdmin(gameId, userId);
 
-	await withTransaction(async (client) => {
+	const outcome = await withTransaction(async (client) => {
 		const {
 			rows: [game],
 		} = await client.query(
 			"SELECT score_timeline, pending FROM games WHERE id = $1 FOR UPDATE",
 			[gameId],
 		);
+		if (!game) return "missing";
 		if (game.pending) throw fail(409, "Game is still pending");
 		const { rows: players } = await client.query(
 			"SELECT player_id, team FROM game_players WHERE game_id = $1",
 			[gameId],
 		);
-		const timeline = applyGoalCredits(
-			game.score_timeline ?? [],
-			players,
-			changes,
-		);
+		const before = game.score_timeline ?? [];
+		const timeline = applyGoalCredits(before, players, changes);
+		if (JSON.stringify(timeline) === JSON.stringify(before)) return "unchanged";
 		await client.query("UPDATE games SET score_timeline = $1 WHERE id = $2", [
 			JSON.stringify(timeline),
 			gameId,
@@ -147,8 +150,13 @@ export async function updateGoalCredits(gameId, userId, changes) {
 			client,
 			playerIds: players.map((p) => p.player_id),
 		});
+		return "updated";
 	});
 
-	await recomputeLeagueEloSafely({ reason: "goal_credits_updated", gameId });
+	if (outcome === "missing") return null;
+	if (outcome === "updated") {
+		logger.info({ gameId, userId, changes }, "goal credits updated");
+		await recomputeLeagueEloSafely({ reason: "goal_credits_updated", gameId });
+	}
 	return getGameById(gameId);
 }

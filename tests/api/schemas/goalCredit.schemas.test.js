@@ -27,6 +27,20 @@ describe("updateGoalCreditsSchema", () => {
 		expect(validate({ goals: [{ index: 0 }] })).toBe(false);
 	});
 
+	it("rejects a change whose only other fields get stripped", () => {
+		expect(validate({ goals: [{ index: 0, minute: 3 }] })).toBe(false);
+	});
+
+	it("rejects an empty player id instead of turning it into null", () => {
+		const body = { goals: [{ index: 0, scored_by: "" }] };
+		expect(validate(body)).toBe(false);
+		expect(body.goals[0].scored_by).toBe("");
+	});
+
+	it("accepts clearing only the assist", () => {
+		expect(validate({ goals: [{ index: 0, assist_by: null }] })).toBe(true);
+	});
+
 	it("rejects an empty list and a negative index", () => {
 		expect(validate({ goals: [] })).toBe(false);
 		expect(validate({ goals: [{ index: -1, scored_by: "uid-a" }] })).toBe(false);
