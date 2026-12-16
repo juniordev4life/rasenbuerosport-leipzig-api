@@ -113,6 +113,7 @@ Pivot table linking players to games with team assignment.
 | `team` | text | NOT NULL | `home` or `away` |
 | `team_name` | text | nullable | Selected football club name |
 | `rating` | integer | nullable | Optional player rating |
+| `controller_color` | text | nullable, CHECK `yellow`/`cyan`/`pink`/`purple`, unique per `game_id` (partial index) | FC27 controller colour of this player in 2v1/2v2 (migration 029) |
 
 **Cardinality:**
 - 1v1 games: 2 entries (1 home, 1 away)

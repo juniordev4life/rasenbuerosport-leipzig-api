@@ -124,6 +124,8 @@ Create a new game.
 
 **Supported modes:** `1v1` (2 players) or `2v2` (4 players)
 
+**Controller colour (optional):** In 2v1/2v2 each player entry may carry `controller_color` (`yellow`, `cyan`, `pink` or `purple`), the colour FC27 draws above that person's player. It is stored in `game_players.controller_color` and returned by `GET /recording/timeline` so the capture pipeline can credit a goal to a person. A colour may be used once per game; a repeat returns 422 `Controller color taken` and writes nothing. Optional so older app versions keep working. Requires migration 029 to be applied before deploying the API.
+
 **Result types:** `regular`, `extra_time`, `penalty`
 
 **Score timeline:** Array of score snapshots showing goal progression. Each entry includes `home`, `away` scores and the `period` ("regular", "extra_time", "penalty").

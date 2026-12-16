@@ -1,5 +1,6 @@
 import { getPool } from "../../config/database.config.js";
 import { logger } from "../../config/logger.config.js";
+import { CONTROLLER_COLOR_TAKEN } from "../../constants/controller.constants.js";
 import {
 	query,
 	queryOne,
@@ -15,12 +16,37 @@ import { notifyMatchCreated } from "./pushSender.services.js";
 import { hasFailedCapture } from "./recording.services.js";
 
 /**
+ * Rejects a line-up in which two players picked the same controller colour.
+ * The partial unique index would catch it too, but only as a raw 500 halfway
+ * through the transaction; this gives the lobby a clear 422 up front.
+ * @param {object[]} players - Line-up as sent by the client
+ * @throws {Error} 422 `Controller color taken`
+ * @example
+ * assertControllerColorsUnique([{ id: "a", team: "home", controller_color: "pink" }]); // ok
+ */
+export function assertControllerColorsUnique(players) {
+	const seen = new Set();
+	for (const player of players || []) {
+		const color = player.controller_color;
+		if (!color) continue;
+		if (seen.has(color)) {
+			const err = new Error(CONTROLLER_COLOR_TAKEN);
+			err.statusCode = 422;
+			throw err;
+		}
+		seen.add(color);
+	}
+}
+
+/**
  * Creates a new game with players
  * @param {object} params
  * @param {string} params.mode - One of '1v1', '1v2', '2v1', '2v2', '2v3', '3v2', '3v3'
  * @param {number} params.score_home
  * @param {number} params.score_away
- * @param {object[]} params.players - Array of {id, team, team_name?}
+ * @param {object[]} params.players - Array of {id, team, team_name?,
+ *   controller_color?}. A controller colour may appear only once per game;
+ *   a repeat throws a 422 `Controller color taken` and nothing is written.
  * @param {string} [params.played_at] - ISO date string
  * @param {string} params.created_by - User UUID
  * @param {object[]} [params.score_timeline] - Array of {home, away, period}
@@ -66,6 +92,7 @@ export async function createGame({
 	// fine). Malformed payloads from other clients would otherwise persist
 	// undetected.
 	validateScoreTimeline(score_timeline);
+	assertControllerColorsUnique(players);
 	await assertPlayedAtInOpenSeason(played_at);
 	const playedAtValue = played_at || new Date().toISOString();
 	if (joker) await assertJokerAllowed(joker, players, playedAtValue);
@@ -117,9 +144,15 @@ export async function createGame({
 		const gamePlayers = [];
 		for (const player of players) {
 			await client.query(
-				`INSERT INTO game_players (game_id, player_id, team, team_name)
-				VALUES ($1, $2, $3, $4)`,
-				[game.id, player.id, player.team, player.team_name || null],
+				`INSERT INTO game_players (game_id, player_id, team, team_name, controller_color)
+				VALUES ($1, $2, $3, $4, $5)`,
+				[
+					game.id,
+					player.id,
+					player.team,
+					player.team_name || null,
+					player.controller_color || null,
+				],
 			);
 			gamePlayers.push({ player_id: player.id, team: player.team });
 		}

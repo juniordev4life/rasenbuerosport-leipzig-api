@@ -86,7 +86,7 @@ The API follows a strict **layered architecture** — Routes define endpoints, C
 | `POST` | `/api/v1/recording/command` | Bearer | App sets the next command — `start` on kickoff (provisional recording id), `stop` after saving (real game id), `abort` on cancel |
 | `POST` | `/api/v1/recording/report` | Agent | Office agent reports capture state (`recording` / `failed` / `stopped` / `aborted`) for the provisional recording id |
 | `GET` | `/api/v1/recording/status` | Bearer | App polls the agent-reported capture state for its recording id during the live step |
-| `GET` | `/api/v1/recording/timeline` | Agent | Office agent fetches a game's tap timeline + lineup for the highlight pipeline's anchor mode |
+| `GET` | `/api/v1/recording/timeline` | Agent | Office agent fetches a game's tap timeline + lineup (`player_id`, `team`, `username`, `controller_color`) for the highlight pipeline's anchor mode |
 | `POST` | `/api/v1/recording/finalize` | Agent | Pipeline delivers the vision-extracted timeline for a PENDING game — writes score (plus `result_type` / `penalty_shootout` when a shootout was detected), runs deferred ELO/push |
 | `POST` | `/api/v1/recording/stats` | Agent | Pipeline submits stats-screen URLs pulled from the recording; reuses the Claude-Vision extraction |
 | `GET` | `/api/v1/leaderboard` | — | Get leaderboard standings |

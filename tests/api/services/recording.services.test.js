@@ -338,6 +338,26 @@ describe("getRecordingTimeline", () => {
 		});
 	});
 
+	it("includes each player's controller colour for the 2v2 scorer mapping", async () => {
+		queryOne.mockResolvedValueOnce({
+			id: "game-uuid",
+			result_type: "regular",
+			pending: true,
+			score_timeline: [],
+		});
+		query.mockResolvedValueOnce([
+			{ player_id: "p1", team: "home", username: "A", controller_color: "pink" },
+		]);
+
+		const result = await getRecordingTimeline("game-uuid");
+
+		expect(query).toHaveBeenCalledWith(
+			expect.stringContaining("gp.controller_color"),
+			["game-uuid"],
+		);
+		expect(result.players[0].controller_color).toBe("pink");
+	});
+
 	it("normalizes a missing timeline to an empty array", async () => {
 		queryOne.mockResolvedValueOnce({
 			id: "game-uuid",

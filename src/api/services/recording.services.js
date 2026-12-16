@@ -251,9 +251,10 @@ export async function getRecordingTimeline(gameId) {
 	}
 	// Lineup with usernames: lets the pipeline attribute goals to office
 	// players when the events screen only yields the side — with exactly one
-	// player per side (1v1), side == scorer.
+	// player per side (1v1), side == scorer. In 2v1/2v2 the controller colour
+	// from the lobby maps a goal by "pink" to its person.
 	const players = await query(
-		`SELECT gp.player_id, gp.team, p.username
+		`SELECT gp.player_id, gp.team, p.username, gp.controller_color
 		   FROM game_players gp
 		   LEFT JOIN profiles p ON p.id = gp.player_id
 		  WHERE gp.game_id = $1`,
