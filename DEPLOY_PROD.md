@@ -211,8 +211,25 @@ Wenn der neue Code gegen die alte DB läuft, schlagen Audio-/Talk-Show-/Pass-Net
 | `017_peak_elo.sql` | `profiles.peak_elo_value` + `peak_elo_at` für die Lifetime-Stats-Card |
 | `018_voice_aliases.sql` | `profiles.voice_aliases` JSONB (Sprach-Synonyme pro Spieler für den Live-Voice-Tracker) |
 | `027_league_seasons.sql` | Liga-Saisons (FC26/FC27), `season_elo_standings`, `season_recaps`, `app_state` — siehe §4c |
+| `029_controller_color.sql` | `game_players.controller_color` (`yellow`/`cyan`/`pink`/`purple`, NULL = nicht gewählt) + Partial-Unique-Index pro Spiel. **Vor dem API-Release einspielen**: der neue Code schreibt die Spalte bei jedem `POST /games` und liest sie in `/recording/timeline`; läuft er gegen die alte DB, schlagen beide Endpoints fehl. Additiv, alte App-Versionen schicken keine Farbe (optional) |
 
-Alle neun sind **additiv und nicht-destruktiv** — kein Datenverlust möglich.
+Alle sind **additiv und nicht-destruktiv** — kein Datenverlust möglich.
+
+---
+
+## 4a. Migration 029 — Controller-Farbe pro Spieler (vor dem API-Release mit `controller_color`)
+
+Der neue Code schreibt `game_players.controller_color` bei **jedem** `POST /games` (auch in 1v1) und liest die Spalte in `/recording/timeline`. Ohne die Migration schlagen beide Endpoints fehl. Deshalb **erst einspielen, dann die API deployen, dann die App releasen**. Die Migration ist idempotent und additiv.
+
+- [ ] Einspielen:
+  ```bash
+  bash scripts/with-prod-db.sh sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/029_controller_color.sql'
+  ```
+- [ ] Verifizieren:
+  ```bash
+  bash scripts/with-prod-db.sh sh -c 'psql "$DATABASE_URL" -c "\d game_players"'
+  # erwartet: Spalte controller_color (text) und Index idx_game_players_controller_color
+  ```
 
 ---
 

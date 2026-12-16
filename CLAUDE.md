@@ -233,7 +233,7 @@ Authorization is enforced in the API layer — there is no Postgres RLS.
 
 ### Migrations
 
-SQL files in `migrations/` are applied manually (or as part of a release). On a fresh local DB:
+SQL files in `migrations/` are applied manually (or as part of a release). On prod, apply them BEFORE deploying the API release that uses them (see `DEPLOY_PROD.md` §4 and §4a); e.g. migration 029 (`game_players.controller_color`) is read and written by `POST /games` and `/recording/timeline`. On a fresh local DB:
 
 ```bash
 PGPASSWORD=localdev psql -h 127.0.0.1 -p 5434 -U postgres -d rasenbuerosport -f migrations/001_init.sql
