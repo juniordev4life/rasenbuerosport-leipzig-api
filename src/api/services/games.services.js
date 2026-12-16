@@ -61,10 +61,10 @@ export async function createGame({
 	away_team_name,
 	joker,
 }) {
-	// Defense in depth: reject timelines whose events are not strictly
-	// chronological within their period before opening a DB transaction. The
-	// frontend MinutePicker already clamps drags, but malformed payloads from
-	// other clients would otherwise persist undetected.
+	// Defense in depth: reject timelines whose events go backwards within their
+	// period before opening a DB transaction (several events in one minute are
+	// fine). Malformed payloads from other clients would otherwise persist
+	// undetected.
 	validateScoreTimeline(score_timeline);
 	await assertPlayedAtInOpenSeason(played_at);
 	const playedAtValue = played_at || new Date().toISOString();

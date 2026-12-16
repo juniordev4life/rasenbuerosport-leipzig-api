@@ -242,7 +242,7 @@ describe("validateScoreTimeline", () => {
 		expect(() => validateScoreTimeline([])).not.toThrow();
 	});
 
-	it("accepts strictly increasing minutes within a period", () => {
+	it("accepts increasing minutes within a period", () => {
 		const timeline = [
 			buildGoalEvent({ minute: 11 }),
 			buildGoalEvent({ minute: 30 }),
@@ -251,10 +251,20 @@ describe("validateScoreTimeline", () => {
 		expect(() => validateScoreTimeline(timeline)).not.toThrow();
 	});
 
-	it("rejects a duplicate (minute, stoppage) within a period", () => {
+	it("accepts several events in the same (minute, stoppage)", () => {
 		const timeline = [
 			buildGoalEvent({ minute: 11 }),
 			buildGoalEvent({ minute: 11 }),
+			buildGoalEvent({ minute: 120 }),
+			buildGoalEvent({ minute: 120 }),
+		];
+		expect(() => validateScoreTimeline(timeline)).not.toThrow();
+	});
+
+	it("reports period and both minutes when an event goes backwards", () => {
+		const timeline = [
+			buildGoalEvent({ minute: 11 }),
+			buildGoalEvent({ minute: 10 }),
 		];
 		try {
 			validateScoreTimeline(timeline);
@@ -262,8 +272,17 @@ describe("validateScoreTimeline", () => {
 		} catch (error) {
 			expect(error.statusCode).toBe(400);
 			expect(error.message).toContain("regular");
+			expect(error.message).toContain("10+0");
 			expect(error.message).toContain("11+0");
 		}
+	});
+
+	it("rejects a lower stoppage at the same minute", () => {
+		const timeline = [
+			buildGoalEvent({ minute: 90, stoppage: 3 }),
+			buildGoalEvent({ minute: 90, stoppage: 1 }),
+		];
+		expect(() => validateScoreTimeline(timeline)).toThrow(/not be before/i);
 	});
 
 	it("rejects a backwards minute within a period", () => {
@@ -272,7 +291,7 @@ describe("validateScoreTimeline", () => {
 			buildGoalEvent({ minute: 25 }),
 		];
 		expect(() => validateScoreTimeline(timeline)).toThrow(
-			/strictly after/i,
+			/not be before/i,
 		);
 	});
 
@@ -316,6 +335,6 @@ describe("validateScoreTimeline", () => {
 			buildGoalEvent({ minute: 30 }),
 			buildRedCardEvent({ minute: 20 }),
 		];
-		expect(() => validateScoreTimeline(timeline)).toThrow(/strictly after/i);
+		expect(() => validateScoreTimeline(timeline)).toThrow(/not be before/i);
 	});
 });
