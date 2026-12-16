@@ -259,3 +259,45 @@ describe("createGameSchema — score_timeline polymorphism", () => {
 		expect(payload.score_timeline[0].keeper_id).toBe("player-home");
 	});
 });
+
+describe("createGameSchema — players[].controller_color", () => {
+	const ajv = buildAjv();
+	const validate = ajv.compile(createGameSchema.body);
+	const withColor = (controller_color) => ({
+		...baseValidGame,
+		mode: "2v1",
+		players: [
+			{ id: "p1", team: "home", controller_color },
+			{ id: "p2", team: "home" },
+			{ id: "p3", team: "away" },
+		],
+	});
+
+	it.each(["yellow", "cyan", "pink", "purple"])("accepts %s", (color) => {
+		const payload = withColor(color);
+
+		const ok = validate(payload);
+
+		expect(ok).toBe(true);
+		expect(payload.players[0].controller_color).toBe(color);
+	});
+
+	it("accepts players without a colour (1v1, unpicked)", () => {
+		const ok = validate(baseValidGame);
+
+		expect(ok).toBe(true);
+	});
+
+	it("rejects a colour outside the enum", () => {
+		const ok = validate(withColor("green"));
+
+		expect(ok).toBe(false);
+		expect(validate.errors[0].instancePath).toContain("controller_color");
+	});
+
+	it("rejects a numeric colour (coerced to a string outside the enum)", () => {
+		const ok = validate(withColor(7));
+
+		expect(ok).toBe(false);
+	});
+});
