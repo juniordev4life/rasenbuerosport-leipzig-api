@@ -142,7 +142,7 @@ describe("generateAiSummary", () => {
 		return create;
 	}
 
-	it("asks claude-sonnet-5 at low effort and returns the text", async () => {
+	it("asks claude-sonnet-5-5 at low effort and returns the text", async () => {
 		const create = mockModel({
 			stop_reason: "end_turn",
 			content: [{ type: "thinking", thinking: "" }, { type: "text", text: "Anna schießt 50 Tore. Ben jubelt mit." }],
@@ -153,7 +153,7 @@ describe("generateAiSummary", () => {
 		expect(summary.text).toBe("Anna schießt 50 Tore. Ben jubelt mit.");
 		const [payload] = create.mock.calls[0];
 		expect(payload).toMatchObject({
-			model: "claude-sonnet-5",
+			model: "claude-sonnet-5-5",
 			thinking: { type: "adaptive" },
 			output_config: { effort: "low" },
 		});

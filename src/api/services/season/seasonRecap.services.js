@@ -141,7 +141,7 @@ function plainText(raw) {
  * one of the app's reporter personas. Null when the model declines or names
  * league players who are not in the facts.
  *
- * Claude Sonnet 5 at low effort (AI_LIGHT).
+ * Claude Sonnet 5.5 at low effort (AI_LIGHT).
  *
  * @param {object} recap - One payload from buildSeasonRecaps
  * @param {object} season - league_seasons row

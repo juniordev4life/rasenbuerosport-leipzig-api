@@ -2,7 +2,7 @@
 
 # AI Features
 
-Three AI features powered by **Claude Sonnet 5** (Anthropic) set RasenBürosport apart from a simple score tracker.
+Three AI features powered by **Claude Sonnet 5.5** (Anthropic) set RasenBürosport apart from a simple score tracker.
 
 ---
 
@@ -19,11 +19,13 @@ Client Request
 
 All AI features use a **singleton Anthropic client** (`getAnthropicClient()`) configured via the `ANTHROPIC_API_KEY` environment variable.
 
-**Model:** `claude-sonnet-5` (`CLAUDE_MODEL` in `src/constants/ai.constants.js`). Every call spreads one of three presets and reads the answer with `firstTextOf()` (`src/api/helpers/ai.helpers.js`), because adaptive thinking can put a thinking block before the text. `max_tokens` covers thinking and text together.
+**Model:** `claude-sonnet-5-5` (`CLAUDE_MODEL` in `src/constants/ai.constants.js`). Every call spreads one of three presets and reads the answer with `firstTextOf()` (`src/api/helpers/ai.helpers.js`), because adaptive thinking can put a thinking block before the text. `max_tokens` covers thinking and text together.
+
+**Refusal fallbacks:** every preset sets `fallbacks: "default"`, and the client sends the beta header `server-side-fallback-2026-07-01`. When Sonnet 5.5 declines a request, the API answers it on a fallback model instead of returning `stop_reason: "refusal"`; only if that one declines too does `firstTextOf()` return null.
 
 | Preset | Thinking | Used by (`max_tokens`) |
 |--------|----------|------------------------|
-| `AI_FAST` | off | live voice commands (400), profile bio (400) |
+| `AI_FAST` | off (`between_tools`) | live voice commands (400), profile bio (400) |
 | `AI_LIGHT` | adaptive, effort `low` | prediction (2048), weekly recap (2048), match of the week (3072), season summary (2048) |
 | `AI_THOROUGH` | adaptive, effort `medium` | stats extraction (4096), match report (4096), weekly talk show (8192), season talk show (16000) |
 
