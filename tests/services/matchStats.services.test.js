@@ -25,7 +25,7 @@ describe("extractStatsFromImage", () => {
 
 		expect(stats).toEqual({ shots: { home: 5, away: 7 } });
 		expect(create.mock.calls[0][0]).toMatchObject({
-			model: "claude-sonnet-5",
+			model: "claude-sonnet-5-5",
 			output_config: { effort: "medium" },
 		});
 	});

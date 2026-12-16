@@ -6,7 +6,7 @@
  *  - `callAnthropicWithRetry` — wraps `messages.create` with exponential
  *    backoff for retriable failures (rate limits, 5xx, network blips).
  *  - `firstTextOf` — the answer text of a response, skipping thinking blocks.
- *  - `cleanLlmJson` — strips the Markdown fence Claude Sonnet 5 puts around
+ *  - `cleanLlmJson` — strips the Markdown fence Claude may put around
  *    JSON answers, so `JSON.parse` sees the bare object.
  *  - `findFabricatedNames` — best-effort post-validation: scans the
  *    generated narrative for capitalised words that look like personal
@@ -180,7 +180,7 @@ function sleep(ms) {
 }
 
 /**
- * Text of the first text block of a Messages API response. Claude Sonnet 5
+ * Text of the first text block of a Messages API response. Claude Sonnet 5.5
  * may put a thinking block first, so `content[0]` is not the answer. Null
  * when the model declined (stop_reason "refusal") or returned no text.
  *
@@ -197,8 +197,8 @@ export function firstTextOf(response) {
 
 /**
  * Strip Markdown code fences around a JSON payload, if present. Claude
- * Sonnet 5 answers "reply with JSON only" prompts with a ```json fence, which
- * `JSON.parse` rejects.
+ * (seen with Sonnet 5) answers "reply with JSON only" prompts with a ```json
+ * fence, which `JSON.parse` rejects.
  *
  * @param {string} raw - Answer text of the model
  * @returns {string} The payload without fences, trimmed; "" for non-strings

@@ -55,7 +55,7 @@ describe("callAnthropicWithRetry", () => {
 		}));
 		getAnthropicClient.mockReturnValue({ messages: { create } });
 
-		await expect(callAnthropicWithRetry({ model: "claude-sonnet-5" })).resolves.toEqual({ text: "Bericht" });
+		await expect(callAnthropicWithRetry({ model: "claude-sonnet-5-5" })).resolves.toEqual({ text: "Bericht" });
 		expect(create).toHaveBeenCalledTimes(1);
 	});
 
@@ -63,7 +63,7 @@ describe("callAnthropicWithRetry", () => {
 		const create = vi.fn(async () => ({ stop_reason: "refusal", content: [] }));
 		getAnthropicClient.mockReturnValue({ messages: { create } });
 
-		await expect(callAnthropicWithRetry({ model: "claude-sonnet-5" })).rejects.toMatchObject({
+		await expect(callAnthropicWithRetry({ model: "claude-sonnet-5-5" })).rejects.toMatchObject({
 			statusCode: 503,
 			cause: { statusCode: 422 },
 		});

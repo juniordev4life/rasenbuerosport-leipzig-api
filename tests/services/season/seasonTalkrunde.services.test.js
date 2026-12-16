@@ -53,7 +53,7 @@ describe("generateSeasonTalkrundeScript", () => {
 			awards: [{ key: "unlucky", unit: "games", value: 100, players: [{ username: "Ben" }] }],
 		});
 		const create = vi.fn(async () => ({
-			model: "claude-sonnet-5",
+			model: "claude-sonnet-5-5",
 			stop_reason: "end_turn",
 			content: [
 				{ type: "thinking", thinking: "" },
@@ -67,7 +67,7 @@ describe("generateSeasonTalkrundeScript", () => {
 		expect(result.turns).toBe(3);
 		const [payload] = create.mock.calls[0];
 		expect(payload).toMatchObject({
-			model: "claude-sonnet-5",
+			model: "claude-sonnet-5-5",
 			thinking: { type: "adaptive" },
 			output_config: { effort: "medium" },
 		});
@@ -76,7 +76,7 @@ describe("generateSeasonTalkrundeScript", () => {
 		expect(payload.messages[0].content).toContain('"award":"Pechvogel","misst":"Niederlagen mit einem Tor Unterschied"');
 		const [sql, params] = query.mock.calls.at(-1);
 		expect(sql).toContain("SET talkrunde");
-		expect(JSON.parse(params[1])).toMatchObject({ status: "script", audio_url: null, model: "claude-sonnet-5" });
+		expect(JSON.parse(params[1])).toMatchObject({ status: "script", audio_url: null, model: "claude-sonnet-5-5" });
 	});
 });
 
