@@ -76,6 +76,7 @@ The API follows a strict **layered architecture** — Routes define endpoints, C
 | `GET` | `/api/v1/games/recent` | Bearer | Global activity feed |
 | `GET` | `/api/v1/games/:gameId` | Bearer | Get game details (every game response carries `joker_side` and `joker_player_id`, `null` without a joker) |
 | `DELETE` | `/api/v1/games/:gameId` | Bearer + admin | Delete a game (its `game_players` rows cascade) |
+| `PATCH` | `/api/v1/games/:gameId/goals` | Bearer (players of the game, admins) | Correct scorer and assist of saved goals (`{ goals: [{ index, scored_by?, assist_by? }] }`, `null` clears); re-rates the game |
 | `POST` | `/api/v1/games/:gameId/match-stats` | Bearer | Extract stats from an EA FC post-match screenshot |
 | `DELETE` | `/api/v1/games/:gameId/match-stats` | Bearer + admin | Remove match stats (re-rates the game: reported red cards are a League-ELO v2 input) |
 | `POST` | `/api/v1/games/:gameId/match-report` | Bearer | Generate reporter-style AI match report (Buschmann/Reif tone) |
