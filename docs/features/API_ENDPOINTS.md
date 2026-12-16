@@ -180,6 +180,33 @@ Get detailed view of a single game.
 
 ---
 
+### `PATCH /games/:gameId/goals`
+
+Correct who scored and who assisted after a game was saved. The capture pipeline credits 2v2 goals by controller colour and leaves a goal open when it is not sure; this fills the gap or fixes a wrong credit.
+
+**Auth:** Bearer token required. Players of the game and admins only (403 `Not allowed` otherwise).
+
+**Request Body:**
+
+```json
+{
+  "goals": [
+    { "index": 2, "scored_by": "<player uid>", "assist_by": "<player uid>" },
+    { "index": 4, "assist_by": null }
+  ]
+}
+```
+
+- `index` is the position of the goal in `score_timeline`. A field that is not sent stays; `null` clears it. Each change names at least one of the two fields, and a player id is a non-empty string (400 otherwise).
+- Scorer and assist must be players of the scoring side, and nobody assists their own goal (422). Own goals, shootout kicks, goals whose side cannot be told from the timeline, cards and other events cannot be edited (422 `Goal not found`). Score, minute and every other field stay as they are.
+- A pending game has no goals yet (409).
+
+The change re-rates League-ELO v2 (goals and assists are inputs) and drops the profile caches of everyone who played; a request that changes nothing writes nothing and skips both. Every change is logged with the game, the user and the changes. A match report that was already generated is not rewritten, and trophies are add-only, so one unlocked by a wrong credit stays after the correction.
+
+**Response (200):** The game detail, as `GET /games/:gameId`.
+
+---
+
 ### `POST /games/:gameId/match-stats`
 
 Upload an FC26 screenshot for AI stats extraction.

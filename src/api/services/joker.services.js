@@ -5,9 +5,9 @@
 
 import { logger } from "../../config/logger.config.js";
 import { JOKER, JOKER_NOT_ALLOWED } from "../../constants/joker.constants.js";
-import { ROLES } from "../../constants/roles.constants.js";
 import { queryOne } from "../helpers/database.helpers.js";
 import { recomputeLeagueEloSafely } from "./elo/leagueEloV2Persistence.services.js";
+import { assertPlayerOrAdmin } from "./gameAccess.services.js";
 import { countJokersUsed } from "./jokerQuota.services.js";
 import { chanceWithin, getSideChances } from "./odds.services.js";
 
@@ -64,17 +64,7 @@ export async function assertJokerAllowed(joker, players, playedAt) {
 export async function removeJoker(gameId, userId) {
 	const game = await queryOne("SELECT id FROM games WHERE id = $1", [gameId]);
 	if (!game) return null;
-	const allowed = await queryOne(
-		`SELECT 1 FROM game_players WHERE game_id = $1 AND player_id = $2
-		 UNION ALL
-		 SELECT 1 FROM profiles WHERE id = $2 AND role = $3`,
-		[gameId, userId, ROLES.ADMIN],
-	);
-	if (!allowed) {
-		const err = new Error("Not allowed");
-		err.statusCode = 403;
-		throw err;
-	}
+	await assertPlayerOrAdmin(gameId, userId);
 	await queryOne(
 		`UPDATE games SET joker_side = NULL, joker_player_id = NULL
 		  WHERE id = $1 RETURNING id`,

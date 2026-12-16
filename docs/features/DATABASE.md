@@ -72,6 +72,8 @@ Array of score snapshots showing goal progression:
 ]
 ```
 
+Goal entries may also carry `scored_by` / `assist_by` (player uid, plus a cached `*_name`). They are set by the capture pipeline and corrected via `PATCH /games/:gameId/goals`.
+
 #### match_stats Format
 
 JSONB object with 18 stat categories, each as home/away pair:
